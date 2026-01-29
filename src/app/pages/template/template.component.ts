@@ -13,6 +13,7 @@ import { FileTransfer, FileUploadOptions, FileTransferObject } from '@awesome-co
 import { Chooser } from '@awesome-cordova-plugins/chooser/ngx';
 declare var resolveLocalFileSystemURL: any;
 import { AndroidPermissions } from '@awesome-cordova-plugins/android-permissions/ngx';
+import { VideoEditor } from '@awesome-cordova-plugins/video-editor/ngx';
 @Component({
   selector: 'app-template',
   templateUrl: './template.component.html',
@@ -83,7 +84,7 @@ public send_msg_sucsess: any;
 public send_msg_fial: any;
 public error_size_of_file: any;
 
-constructor(private androidPermissions: AndroidPermissions,private chooser: Chooser,private transfer: FileTransfer,private camera: Camera,private chatService: ChatService,private alertController:AlertController,private router: Router,private userService: UserService,private globalization: Globalization, private translate: TranslateService,private modalController: ModalController,private network:Network,private menu:MenuController,private storage: Storage,private platform: Platform,private navCtrl: NavController,private toastCtrl: ToastController,private loading: LoadingController) {
+constructor(private videoEditor: VideoEditor,private androidPermissions: AndroidPermissions,private chooser: Chooser,private transfer: FileTransfer,private camera: Camera,private chatService: ChatService,private alertController:AlertController,private router: Router,private userService: UserService,private globalization: Globalization, private translate: TranslateService,private modalController: ModalController,private network:Network,private menu:MenuController,private storage: Storage,private platform: Platform,private navCtrl: NavController,private toastCtrl: ToastController,private loading: LoadingController) {
   this.platform.backButton.subscribeWithPriority(10, () => {
     this.modalController.dismiss({
       "key":0
@@ -695,6 +696,33 @@ constructor(private androidPermissions: AndroidPermissions,private chooser: Choo
       alert('Unsupported file type');
       return;
     }
+
+    if (imageExtension === 'mov') {
+    try {
+      // حذف file:// إذا موجود
+      let cleanPath = imageData.replace('file://', '');
+      
+      imageData = await this.videoEditor.transcodeVideo({
+        fileUri: cleanPath,
+        outputFileName: 'converted_video_' + Date.now(),
+        outputFileType: this.videoEditor.OutputFileType.MPEG4,
+        optimizeForNetworkUse: this.videoEditor.OptimizeForNetworkUse.YES,
+        saveToLibrary: false
+      });
+
+      // تحديث الاسم والامتداد بعد التحويل
+      imageName = imageData.substring(imageData.lastIndexOf('/') + 1);
+      imageExtension = 'mp4';
+      imagemimeType = 'video/mp4';
+    } catch (err) {
+      console.error('Video conversion error:', err);
+      alert('Failed to convert MOV to MP4');
+      return;
+    }
+  }
+
+
+
     if(imageData!=undefined && imageData!=null && imageData!=""){
       await loading.present();
       let sendValues = sendValuesData;
